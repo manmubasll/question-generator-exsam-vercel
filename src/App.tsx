@@ -3,6 +3,7 @@ import { Header } from "./components/Header";
 import { ExamForm } from "./components/ExamForm";
 import { ExamViewer } from "./components/ExamViewer";
 import { SchoolIdentityModal } from "./components/SchoolIdentityModal";
+import { KoreksiLJKPage } from "./components/KoreksiLJKPage";
 import {
   ExamData,
   GenerateExamPayload,
@@ -42,6 +43,7 @@ export default function App() {
   const [examData, setExamData] = useState<ExamData | null>(null);
   const [lastPayload, setLastPayload] = useState<GenerateExamPayload | null>(null);
   const [showIntroDetails, setShowIntroDetails] = useState(false);
+  const [activeTool, setActiveTool] = useState<"generator" | "koreksi">("generator");
 
   // Interval to update loading steps for better user feedback
   React.useEffect(() => {
@@ -219,8 +221,27 @@ export default function App() {
           </div>
         )}
 
+        <div className="mb-6 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTool("generator")}
+            className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${activeTool === "generator" ? "bg-emerald-800 text-white" : "border border-emerald-200 bg-white text-emerald-900 hover:bg-emerald-50"}`}
+          >
+            Generator Soal AI
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTool("koreksi")}
+            className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${activeTool === "koreksi" ? "bg-emerald-800 text-white" : "border border-emerald-200 bg-white text-emerald-900 hover:bg-emerald-50"}`}
+          >
+            Koreksi LJK Otomatis
+          </button>
+        </div>
+
         {/* View Switcher */}
-        {!examData ? (
+        {activeTool === "koreksi" ? (
+          <KoreksiLJKPage />
+        ) : !examData ? (
           <div className="space-y-8">
             
             {/* Quick Hero Introduction (Kemenag Green) */}
