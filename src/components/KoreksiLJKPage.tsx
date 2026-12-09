@@ -1,11 +1,16 @@
-import React, { useMemo, useState } from "react";
-import * as pdfjsLib from "pdfjs-dist";
+import React, { useState } from "react";
+import * as pdfjs from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import * as XLSX from "xlsx";
-import { Printer, Upload, FileSpreadsheet, ClipboardList } from "lucide-react";
-pdfjsLib.GlobalWorkerOptions.workerSrc = worker;
+pdfjs.GlobalWorkerOptions.workerSrc = worker;
 
-type Row = { page: number; name: string; id: string; className: string; answers: { number: number; answer: string | null; note?: string }[] };
+type Student = {
+  page: number;
+  name: string;
+  id: string;
+  className: string;
+  answers: { answer: string | null; note?: string }[];
+};
 const LETTERS = ["A", "B", "C", "D", "E"];
 
 export const KoreksiLJKPage: React.FC = () => {
@@ -20,64 +25,165 @@ export const KoreksiLJKPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [rows, setRows] = useState<Row[]>([]);
-  const options = useMemo(() => LETTERS.slice(0, optionCount), [optionCount]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const options = LETTERS.slice(0, optionCount);
   const filled = keys.slice(0, count).filter(Boolean).length;
 
   const printLJK = () => {
-    if (filled !== count) return setError("Lengkapi semua kunci jawaban terlebih dahulu.");
+    if (filled !== count) { setError("Lengkapi seluruh kunci jawaban."); return; }
     const sheets = Array.from({ length: copies }, (_, copy) => {
-      const questions = Array.from({ length: count }, (_, i) => `<div class="q"><b>${i + 1}.</b>${options.map(o => `<span>${o}</span>`).join("")}</div>`).join("");
-      return `<section class="sheet"><header><b>${school || "NAMA SEKOLAH / MADRASAH"}</b><strong>${exam}</strong><small>${subject ? "Mata Pelajaran: " + subject : ""}</small></header>
-      <div class="identity"><div>Nama: _______________________</div><div>Nomor Peserta: ________________</div><div>Kelas: _______________________</div><div>Hari/Tanggal: _________________</div></div>
-      <p>Hitamkan satu bulatan jawaban dengan pensil 2B. Hapus bersih jika mengganti jawaban.</p><div class="grid">${questions}</div><footer>Jumlah soal: ${count} â¢ Lembar ${copy + 1}</footer></section>`;
+      const questions = Array.from({ length: count }, (_, i) =>
+        '<div class="q"><b>' + (i + 1) + '.</b>' +
+        options.map((o) => '<span>' + o + '</span>').join("") + '</div>'
+      ).join("");
+      return '<section><header><b>' + (school || "NAMA SEKOLAH / MADRASAH") +
+        '</b><strong>' + exam + '</strong><small>' + subject +
+        '</small></header><div class="id"><div>Nama: _______________________</div><div>Nomor Peserta: ________________</div><div>Kelas: _______________________</div><div>Hari/Tanggal: _________________</div></div>' +
+        '<p>Hitamkan satu bulatan jawaban dengan pensil 2B. Hapus bersih jika mengganti jawaban.</p><div class="grid">' +
+        questions + '</div><footer>Jumlah soal: ' + count + ' • Lembar ' + (copy + 1) + '</footer></section>';
     }).join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-    @page{size:A4;margin:9mm}*{box-sizing:border-box}body{font:10px Arial;margin:0}.sheet{height:279mm;display:flex;flex-direction:column|;page-break-after:always}.sheet:last-child{page-break-after:auto}header{text-align:center;border-bottom:3px double #111;padding:4mm;margin-bottom:4mm}header b,header strong{display:block}header b{font-size:16px}header strong{font-size:13px;margin:2mm}.identity{display:grid;grid-template-columns:1fr 1fýÈíþv£FÖÓ¶Ö&vã£&ÖÒFÖ×Òæw&G¶F7Æ¦w&C¶w&B×FV×ÆFRÖ6öÇVÖç3§&WVBBÃg"¶v£ãVÖÓ¶ÆvâÖ6öçFVçC§7F'C¶fÆW£Òç¶VvC£rãVÖÓ¶&÷&FW#£6öÆB6¶F7Æ¦fÆW¶ÆvâÖFV×3¦6VçFW#¶§W7FgÖ6öçFVçC§76RÖ&÷VæGÒçüÛX\Ú[\YÚ]]ßKHÜ[ØÜ\\ÛÛYÌLLNØÜ\\Y]\ÎL	NÝÚYK[[NÚZYÚK[[NÙ\Ü^N[[KY^Ø[YÛZ][\ÎÙ[\Ú\ÝYKXÛÛ[Ù[\ÙÛ\Ú^NÜYÛÝ\Ý^X[YÛÙ[\ØÜ\]Ü\ÛÛYØXXNÜY[Ë]Ü[_OÜÝ[OÚXYÙOÜÚY]ßOØÙOÚ[ÂÛÛÝÚ[HÚ[ÝËÜ[Ø[ÈNÂY
-]Ú[H]\Ù]\Ü^[Ø[Ü]\ÝÜÙ\[ZÈY[Ù]ZÈËNÂÚ[ØÝ[Y[Ü]J[
-NÈÚ[ØÝ[Y[ÛÜÙJ
-NÈÚ[ÛØYH
+    const html = '<!doctype html><html><head><meta charset="utf-8"><style>' +
+      '@page{size:A4;margin:9mm}*{box-sizing:border-box}body{font:10px Arial;margin:0}section{height:279mm;display:flex;flex-direction:column;page-break-after:always}section:last-child{page-break-after:auto}header{text-align:center;border-bottom:3px double;padding:4mm;margin-bottom:4mm}header b,header strong{display:block}header b{font-size:16px}header strong{font-size:13px;margin:2mm}.id{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:2mm 0 4mm}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5mm;align-content:start;flex:1}.q{height:7.5mm;border:1px solid #aaa;display:flex;align-items:center;justify-content:space-around}.q b{margin-right:auto}.q span{border:1px solid;border-radius:50%;width:5.5mm;height:5.5mm;display:inline-flex;align-items:center;justify-content:center;font-size:7px}footer{text-align:center;border-top:1px solid #aaa;padding-top:2mm}' +
+      '</style></head><body>' + sheets + '</body></html>';
+    const win = window.open("", "_blank");
+    if (!win) { setError("Izinkan pop-up browser untuk mencetak LJK."); return; }
+    win.document.write(html);
+    win.document.close();
+    win.onload = () => win.print();
+    setError("");
+  };
 
-HOÚ[[
-
-NÂÙ]\ÜNÂNÂÛÛÝØØ[H\Þ[È
-
-HOÂY
-[YOOHÛÝ[
-H]\Ù]\ÜÝ[ÚH]ØX[[[Hÿÿångkap.");
-    if (!file) return setError("Pilih PDF hasil scan LJK.");
-    setBusy(true); setError(""); setRows([]);
-    const done: Row[] = [];
-    let pdf: pdfjsLib.PDFDocumentProxy | null = null;
+  const scan = async () => {
+    if (!file) { setError("Pilih PDF hasil scan LJK."); return; }
+    if (filled !== count) { setError("Kunci jawaban belum lengkap."); return; }
+    setBusy(true);
+    setError("");
+    setStudents([]);
+    const done: Student[] = [];
+    let pdf: pdfjs.PDFDocumentProxy | null = null;
     try {
-      pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
       if (pdf.numPages < 1 || pdf.numPages > 50) throw new Error("PDF harus berisi 1 sampai 50 halaman.");
       for (let i = 1; i <= pdf.numPages; i++) {
-        setMessage(`Memproses halaman ${i} dari ${pdf.numPages}...`);
-        const page = await pdf.getPage(i), viewport = page.getViewport({ scale: 1.5 });
+        setMessage("Memproses halaman " + i + " dari " + pdf.numPages + "...");
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 1.5 });
         const canvas = document.createElement("canvas");
-        canvas.width = Math.round(viewport.width); canvas.height = Math.round(viewport.height);
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
         const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Browser tidak dapat memproses halaman PDF.");
+        if (!ctx) throw new Error("Gagal memproses halaman PDF.");
         await page.render({ canvasContext: ctx, viewport }).promise;
         const imageBase64 = canvas.toDataURL("image/jpeg", 0.72).split(",")[1];
-        const response = await fetch("/api/grade-answer-sheet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ imageBase64, mimeType: "image/jpeg", questionCount: count, optionKeys: options }) });
+        const response = await fetch("/api/grade-answer-sheet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64, mimeType: "image/jpeg", questionCount: count, optionKeys: options }),
+        });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || `Gagal membaca halaman ${i}.`);
-        const answers = Array.isArray(data.answers) ? data.answers : [];
-        done.push({ page: i, name: data.student?.name || "", id: data.student?.studentNumber || "", className: data.student?.className || "",
-          answers: Array.from({ length: count }, (_, n) => { const a = answers.find((v: any) => Number(v.number) === n + 1); const value = String(a?.answer || "").toUpperCase(); return { number: n + 1, answer: options.includes(value) ? value : null, note: a?.note || (!value ? "Tidak terbaca" : "") }; }) });
-        setRows([...done]); page.cleanup();
+        if (!response.ok) throw new Error(data.error || "Gagal membaca halaman " + i + ".");
+        const raw = Array.isArray(data.answers) ? data.answers : [];
+        done.push({
+          page: i,
+          name: data.student?.name || "",
+          id: data.student?.studentNumber || "",
+          className: data.student?.className || "",
+          answers: Array.from({ length: count }, (_, n) => {
+            const found = raw.find((v: any) => Number(v.number) === n + 1);
+            const value = String(found?.answer || "").toUpperCase();
+            return { answer: options.includes(value) ? value : null, note: found?.note || (!value ? "Tidak terbaca" : "") };
+          }),
+        });
+        setStudents([...done]);
+        page.cleanup();
       }
-      setMessage(`${done.length} halaman selesai dibaca. Periksa hasil sebelum menetapkan nilai.`);
-    } catch (e: any) { setError(e.message || "Gagal membaca PDF."); }
-    finally { if (pdf) await pdf.destroy(); setBusy(false); }
+      setMessage(done.length + " lembar selesai dibaca. Periksa hasil sebelum menetapkan nilai.");
+    } catch (e: any) {
+      setError(e.message || "Gagal membaca PDF.");
+    } finally {
+      if (pdf) await pdf.destroy();
+      setBusy(false);
+    }
   };
 
-  const stats = (r: Row) => {
-    const correct = r.answers.filter((a, i) => a.answer === keys[i] && !a.note).length;
-    const review = r.answers.filter(a => !a.answer || Boolean(a.note)).length;
-    return { correct, review, wrong: count - correct - review, score: Math.round(correct / count * 100) };
+  const score = (student: Student) => {
+    const correct = student.answers.filter((a, i) => a.answer === keys[i] && !a.note).length;
+    const review = student.answers.filter((a) => !a.answer || Boolean(a.note)).length;
+    return { correct, review, wrong: count - correct - review, value: Math.round(correct / count * 100) };
   };
+
   const exportExcel = () => {
-    const summary = [["Halaman", "Nama", "Nomor Peserta", "Kelas", "Benar", "Salah", "Perlu Dicek", "Nilai"], ...rows.map(r => { const s = stats(r); return [r.page, r.name, r.id, r.className,ÿÿÿ¹½ÉÉÐ°Ì¹ÝÉ½¹°Ì¹ÉÙ¥Ü°Ì¹Í½Étìô¥tì(½¹ÍÐÑ¥°ôml!±µ¸°9µ°9½µ½È°9¼¸M½°°-Õ¹¤°)Ý¸°MÑÑÕÌt°¸¸¹É½ÝÌ¹±Ñ5À¡ÈôøÈ¹¹ÍÝÉÌ¹µÀ ¡°¤¤ôømÈ¹Á°È¹¹µ°È¹¥°¹¹ÕµÈ°­åÍm¥t°¹¹ÍÝÈñð°¹¹ÍÝÈñð¹¹½ÑüAÉ±Ô¥¬è¹¹ÍÝÈôôô­åÍm¥tü	¹ÈèM± t¤¥tì(½¹ÍÐÝôa1M`¹ÕÑ¥±Ì¹½½­}¹Ü ¤ì(a1M`¹ÕÑ¥±Ì¹½½­}ÁÁ¹}Í¡Ð¡Ý°a1M`¹ÕÑ¥±Ì¹½}Ñ½}Í¡Ð¡ÍÕµµÉä¤°I­À9¥±¤¤ì(a1M`¹ÕÑ¥±Ì¹½½­}ÁÁ¹}Í¡Ð¡Ý°a1M`¹ÕÑ¥±Ì¹½}Ñ½}Í¡Ð¡Ñ¥°¤°I¥¹¥¸)Ý¸¤ì(a1M`¹ÝÉ¥Ñ¥±¡Ý°I­Àµ-½É­Í¤µ1),µ=Ñ½µÑ¥Ì¹á±Íà¤ì(ôì((ÉÑÕÉ¸ñµ¥¸±ÍÍ9µôÍÁµä´Ôø(ñÍÑ¥½¸±ÍÍ9µôÉ½Õ¹´Éá°µÉ¥¹ÐµÑ¼µÈÉ½´µµÉ±´äÀÀÑ¼µµÉ±´ÜÀÀÀ´ØÑáÐµÝ¡¥Ñ±àÀ´Ì¥ÑµÌµ¹ÑÈøñ±¥Á½É1¥ÍÐ±ÍÍ9µôÜ´ä ´ä¼øñ¥ØøñÍµ±°ù%QUH59%I$Q9A1=%8ð½Íµ±°øñ Ä±ÍÍ9µôÑáÐ´Éá°½¹Ðµ½±ù-=I-M$1),=Q=5Q%Lð½ ÄøñÀ±ÍÍ9µôÑáÐµÍ´ùÑÕÈÍ½°°¥Í¤­Õ¹¤°Ñ¬1),°Õ¹ A°¸Õ¹Õ á°¸ð½Àøð½¥Øøð½ÍÑ¥½¸ø(ñÍÑ¥½¸±ÍÍ9µôÉ½Õ¹µá°½ÉÈµÝ¡¥ÑÀ´ÔÍÁµä´Ìøñ È±ÍÍ9µô½¹Ðµ½±ÑáÐµ±øÄ¸A¹ÑÕÉ¸1),ð½ Èøñ¥Ø±ÍÍ9µôÉ¥Í´éÉ¥µ½±Ì´È±éÉ¥µ½±Ì´ÐÀ´Ìø(ñ±°ù)Õµ± Í½° ÇLÄÀÀ¤ñ¥¹ÁÕÐÑåÁô¹ÕµÈµ¥¸ôÄµàôÄÀÀÙ±Õõí½Õ¹Ñô½¹¡¹õíôøì½¹ÍÐ¸ô5Ñ ¹µà Ä°5Ñ ¹µ¥¸ ÄÀÀ°9ÕµÈ¡¹ÑÉÐ¹Ù±Õ¤ñðÄ¤¤ìÍÑ½Õ¹Ð¡¸¤ìÍÑ-åÌ¡½±ôøÉÉä¹É½´¡ì±¹Ñ è¸ô°¡|°¤¤ôø½±m¥tñð¤¤ìÍÑI½ÝÌ¡mt¤ìõô±ÍÍ9µôµÐ´ÄÜµÕ±°½ÉÈÉ½Õ¹À´È¼øð½±°ø(ñ±°ùA¥±¥¡¸©Ý¸ñÍ±ÐÙ±Õõí½ÁÑ¥½¹½Õ¹Ñô½¹¡¹õíôøì½¹ÍÐ¸ô9ÕµÈ¡¹ÑÉÐ¹Ù±Õ¤ìÍÑ=ÁÑ¥½¹½Õ¹Ð¡¸¤ìÍÑ-åÌ¡½±ôø½±¹µÀ¡Øôø1QQIL¹Í±¥ À°¸¤¹¥¹±ÕÌ¡Ø¤üØè¤¤ìÍÑI½ÝÌ¡mt¤ìõô±ÍÍ9µôµÐ´ÄÜµÕ±°½ÉÈÉ½Õ¹À´Èøñ½ÁÑ¥½¸Ù±ÕôÐùMð½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù±ÕôÔùMð½½ÁÑ¥½¸øð½Í±Ðøð½±°ø(ñ±°ù)Õµ± ±µÈÑ¬ñ¥¹ÁÕÐÑåÁô¹ÕµÈµ¥¸ôÄµàôÈÀÀÙ±Õõí½Á¥Íô½¹¡¹õíôøÍÑ½Á¥Ì¡5Ñ ¹µà Ä°5Ñ ¹µ¥¸ ÈÀÀ°9ÕµÈ¡¹ÑÉÐ¹Ù±Õ¤ñðÄ¤¤¥ô±ÍÍ9µôµÐ´ÄÜµÕ±°½ÉÈÉ½Õ¹À´È¼øð½±°ø(ñ±°ù-±Ìñ¥¹ÁÕÐÙ±Õõí±ÍÍ9µô½¹¡¹õíôøÍÑ±ÍÍ9µ¡¹ÑÉÐ¹Ù±Õ¥ô±ÍÍ9µôµÐ´ÄÜµÕ±°½ÉÈÉ½Õ¹À´È¼øð½±°ø(ñ±°ù9µÍ­½± ½µÉÍ ñ¥¹ÁÕÐÙ±ÕõíÍ¡½½±ô½¹¡¹õíôøÍÑM¡½½°¡¹ÑÉÐ¹Ù±Õ¥ô±ÍÍ9µôµÐ´ÄÜµÕ±°½ÉÈÉ½Õ¹À´È¼øð½±°ø(ñ±°ù5ÑÁ±©É¸ñ¥¹ÁÕÐÙ±ÕõíÍÕ©Ñô½¹¡¹õíôøÍÑMÕ©Ð¡¹ÑÉÐ¹Ù±Õ¥ô±ÍÍ9µôµÐ´ÄÜµÕ±°½ÉÈÉ½Õ¹À´È¼øð½±°ø(ñ±°±ÍÍ9µôÍ´é½°µÍÁ¸´Èù9µÕ©¥¸ñ¥¹ÁÕÐÙ±Õõíáµô½¹¡¹õíôøÍÑá´¡¹ÑÉÐ¹Ù±Õ¥ô±ÍÍ9µôµÐ´ÄÜµÕ±°½ÉÈÉ½Õ¹À´È¼øð½±°ø(ð½¥Øøð½ÍÑ¥½¸ø(ñÍÑ¥½¸±ÍÍ9µôÉ½Õ¹µá°½ÉÈµÝ¡¥ÑÀ´ÔÍÁµä´Ìøñ¥Ø±ÍÍ9µô±à©ÕÍÑ¥äµÑÝ¸øñ È±ÍÍ9µô½¹Ðµ½±ÑáÐµ±øÈ¸-Õ¹¤)Ý¸ð½ Èøñ±ÍÍ9µôÑáÐµµÉ±´ÜÀÀùí¥±±ô½í½Õ¹Ñôð½øð½¥Øøñ¥Ø±ÍÍ9µôÉ¥É¥µ½±Ì´ÈÍ´éÉ¥µ½±Ì´ÐµéÉ¥µ½±Ì´Ø±éÉ¥µ½±Ì´àÀ´ÈùíÉÉä¹É½´¡ì±¹Ñ è½Õ¹Ðô°¡|°¤¤ôøñ±°­äõí¥ô±ÍÍ9µô±àÀ´È¥ÑµÌµ¹ÑÈ½ÉÈÉ½Õ¹À´Èùí¤¬ÅôñÍ±ÐÙ±Õõí­åÍm¥tñðô½¹¡¹õíôøÍÑ-åÌ¡½±ôø½±¹µÀ ¡Ø°¸¤ôø¸ôôô¤ü¹ÑÉÐ¹Ù±ÕèØ¤¥ô±ÍÍ9µôµ¥¸µÜ´À±à´Ä½ÉÈÉ½Õ¹À´Äøñ½ÁÑ¥½¸Ù±Õôø´ð½½ÁÑ¥½¸ùí½ÁÑ¥½¹Ì¹µÀ¡¼ôøñ½ÁÑ¥½¸­äõí½ôùí½ôð½½ÁÑ¥½¸ø¥ôð½Í±Ðøð½±°ø¥ôð½¥ØøñÕÑÑ½¸½¹±¥¬õíÁÉ¥¹Ñ1)-ô¥Í±õí¥±±ôô½Õ¹Ñô±ÍÍ9µô¥¹±¥¹µ±àÀ´È¥ÑµÌµ¹ÑÈÉ½Õ¹µµÉ±´ÜÀÀÑáÐµÝ¡¥ÑÁà´ÐÁä´È¥Í±é½Á¥Ñä´ÐÀøñAÉ¥¹ÑÈ¼øÑ¬¼M¥µÁ¸1),Að½ÕÑÑ½¸øð½ÍÑ¥½¸ø(ñÍÑ¥½¸±ÍÍ9µôÉ½Õ¹µá°½ÉÈµÝ¡¥ÑÀ´ÔÍÁµä´Ìøñ È±ÍÍ9µô½¹Ðµ½±ÑáÐµ±øÌ¸U¹ A1),M¥ÍÝð½ ÈøñÀ±ÍÍ9µôÑáÐµÍ´ÑáÐµÍ±Ñ´ØÀÀùMÑÔ¡±µ¸AÕ¹ÑÕ¬ÍÑÔÍ¥ÍÝ¸5­Í¥µ°ÔÀ¡±µ¸¸ð½Àøñ±°±ÍÍ9µô±à±àµ½°¥ÑµÌµ¹ÑÈÀ´È½ÉÈ´È½ÉÈµÍ¡É½Õ¹µá°À´Ôµ±Õ´ÔÀÕÉÍ½ÈµÁ½¥¹ÑÈøñUÁ±½¼øñùí¥±ü¹¹µñðA¥±¥ A¡Í¥°Í¸ôð½øñ¥¹ÁÕÐÑåÁô¥±ÁÐôÁÁ±¥Ñ¥½¸½Á°¹Á±ÍÍ9µô¡¥¸½¹¡¹õíôøìÍÑ¥±¡¹ÑÉÐ¹¥±Ìü¹lÁtñð¹Õ±°¤ìÍÑI½ÝÌ¡mt¤ìÍÑÉÉ½È ¤ìõô¼øð½±°øñÕÑÑ½¸½¹±¥¬õíÍ¹ô¥Í±õì¥±ñðÕÍäñð¥±±ôô½Õ¹Ñô±ÍÍ9µôÉ½Õ¹µ±Õ´ÜÀÀÑáÐµÝ¡¥ÑÁà´ÐÁä´È¥Í±é½Á¥Ñä´ÐÀùíÕÍäüM¹µµÁÉ½ÍÌ¸¸¸è	-½É­Í¤MµÕ1),ôð½ÕÑÑ½¸ùíµÍÍñÀ±ÍÍ9µôÑáÐµÍ´ÑáÐµ±Õ´ÜÀÀùíµÍÍôð½ÀùõíÉÉ½ÈñÀ±ÍÍ9µôÑáÐµÍ´ÑáÐµÉ½Í´ÜÀÀùíÉÉ½Éôð½Àùôð½ÍÑ¥½¸ø(íÉ½ÝÌ¹±¹Ñ øÀñÍÑ¥½¸±ÍÍ9µôÉ½Õ¹µá°½ÉÈµÝ¡¥ÑÀ´ÔÍÁµä´Ìøñ¥Ø±ÍÍ9µô±à©ÕÍÑ¥äµÑÝ¸¥ÑµÌµ¹ÑÈÀ´Èøñ È±ÍÍ9µô½¹Ðµ½±ÑáÐµ±øÐ¸I­À!Í¥°¡íÉ½ÝÌ¹±¹Ñ¡ô¤ð½ ÈøñÕÑÑ½¸½¹±¥¬õíáÁ½ÉÑá±ô±ÍÍ9µô¥¹±¥¹µ±à¥ÑµÌµ¹ÑÈÀ´ÈµµÉ±´ÜÀÀÑáÐµÝ¡¥ÑÉ½Õ¹Áà´ÌÁä´Èøñ¥±MÁÉÍ¡Ð¼øU¹Õ á°ð½ÕÑÑ½¸øð½¥ØøñÀ±ÍÍ9µôÑáÐµÍ´µµÈ´ÔÀÀ´ÌÉ½Õ¹ùAµ¸µµ­¤$Ù¥ÍÕ°¸ÕÉÔÝ©¥µµÉ¥­Í­µ±¤¡Í¥°å¹µÉÕ­¸Í±Õ´µ¹ÑÁ­¸¹¥±¤¸ð½Àøñ¥Ø±ÍÍ9µô½ÙÉ±½ÜµàµÕÑ¼øñÑ±±ÍÍ9µôÜµÕ±°ÑáÐµÍ´½ÉÈµ½±±ÁÍøñÑ¡øñÑÈùíl!°¸°9µ°9¼¸AÍÉÑ°-±Ì°	¹È°M± °¬°9¥±¤t¹µÀ¡àôøñÑ ±ÍÍ9µô½ÉÈÀ´È­äõíáôùíáôð½Ñ ø¥ôð½ÑÈøð½Ñ¡øñÑ½äùíÉ½ÝÌ¹µÀ¡Èôøì½¹ÍÐÌôÍÑÑÌ¡È¤ìÉÑÕÉ¸ñÑÈ­äõíÈ¹ÁôùímÈ¹Á°È¹¹µñðQ¥¬ÑÉ°È¹¥°È¹±ÍÍ9µ°Ì¹½ÉÉÐ°Ì¹ÝÉ½¹°Ì¹ÉÙ¥Ü°Ì¹Í½Ét¹µÀ ¡Ø°¤¤ôøñÑ±ÍÍ9µô½ÉÈÀ´È­äõí¥ôùíÙôð½Ñø¥ôð½ÑÈøìô¥ôð½Ñ½äøð½Ñ±øð½¥Øøð½ÍÑ¥½¸ùô(ñÀ±ÍÍ9µôÑáÐµ¹ÑÈÑáÐµáÌÑáÐµÍ±Ñ´ÔÀÀùQ¥¬µµÉ±Õ­¸±½¥¸¸Ñ¥¬É¹ÑÕ¹Á¹ÉÑ½ÈM½°$¸ð½Àø(ð½µ¥¸øì)ôì(ÿÿÿ
+    const summary = [
+      ["Halaman", "Nama", "Nomor Peserta", "Kelas", "Benar", "Salah", "Perlu Dicek", "Nilai"],
+      ...students.map((s) => {
+        const v = score(s);
+        return [s.page, s.name, s.id, s.className, v.correct, v.wrong, v.review, v.value];
+      }),
+    ];
+    const detail = [
+      ["Halaman", "Nama", "Nomor", "No. Soal", "Kunci", "Jawaban", "Status"],
+      ...students.flatMap((s) => s.answers.map((a, i) => [
+        s.page, s.name, s.id, i + 1, keys[i], a.answer || "",
+        !a.answer || a.note ? "Perlu Dicek" : a.answer === keys[i] ? "Benar" : "Salah",
+      ])),
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), "Rekap Nilai");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detail), "Rincian Jawaban");
+    XLSX.writeFile(wb, "Rekap-Koreksi-LJK-Otomatis.xlsx");
+  };
+
+  return <div className="space-y-5">
+    <section className="rounded-2xl bg-emerald-800 p-6 text-white">
+      <h1 className="text-2xl font-bold">KOREKSI LJK OTOMATIS</h1>
+      <p>Fitur mandiri tanpa login dan tanpa membuat soal melalui Generator AI.</p>
+    </section>
+    <section className="rounded-xl border bg-white p-5 space-y-3">
+      <h2 className="font-bold text-lg">1. Atur LJK</h2>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <label>Jumlah soal (1–100)<input type="number" min="1" max="100" value={count} onChange={(e) => {
+          const n = Math.max(1, Math.min(100, Number(e.target.value) || 1));
+          setCount(n); setKeys((old) => Array.from({ length: n }, (_, i) => old[i] || "")); setStudents([]);
+        }} className="mt-1 w-full border rounded p-2" /></label>
+        <label>Pilihan<select value={optionCount} onChange={(e) => {
+          const n = Number(e.target.value); setOptionCount(n);
+          setKeys((old) => old.map((v) => LETTERS.slice(0, n).includes(v) ? v : "")); setStudents([]);
+        }} className="mt-1 w-full border rounded p-2"><option value="4">A–D</option><option value="5">A–E</option></select></label>
+        <label>Jumlah lembar cetak<input type="number" min="1" max="200" value={copies} onChange={(e) => setCopies(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} className="mt-1 w-full border rounded p-2" /></label>
+        <label>Nama sekolah<input value={school} onChange={(e) => setSchool(e.target.value)} className="mt-1 w-full border rounded p-2" /></label>
+        <label>Mata pelajaran<input value={subject} onChange={(e) => setSubject(e.target.value)} className="mt-1 w-full border rounded p-2" /></label>
+        <label className="sm:col-span-2">Nama ujian<input value={exam} onChange={(e) => setExam(e.target.value)} className="mt-1 w-full border rounded p-2" /></label>
+      </div>
+    </section>
+    <section className="rounded-xl border bg-white p-5 space-y-3">
+      <div className="flex justify-between"><h2 className="font-bold text-lg">2. Isi Kunci Jawaban</h2><b>{filled}/{count}</b></div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
+        {Array.from({ length: count }, (_, i) => <label key={i} className="flex gap-2 items-center border rounded p-2">{i + 1}
+          <select value={keys[i] || ""} onChange={(e) => setKeys((old) => old.map((v, n) => n === i ? e.target.value : v))} className="min-w-0 flex-1 border rounded p-1">
+            <option value="">-</option>{options.map((o) => <option key={o}>{o}</option>)}
+          </select>
+        </label>)}
+      </div>
+      <button onClick={printLJK} disabled={filled !== count} className="rounded bg-emerald-700 text-white px-4 py-2 disabled:opacity-40">Cetak / Simpan LJK PDF</button>
+    </section>
+    <section className="rounded-xl border bg-white p-5 space-y-3">
+      <h2 className="font-bold text-lg">3. Unggah PDF LJK Siswa</h2>
+      <p className="text-sm">Satu halaman PDF untuk satu siswa. Maksimal 50 halaman.</p>
+      <label className="flex flex-col items-center gap-2 border-2 border-dashed rounded-xl p-5 bg-blue-50 cursor-pointer">
+        <b>{file?.name || "Pilih PDF hasil scan"}</b>
+        <input type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => { setFile(e.target.files?.[0] || null); setStudents([]); setError(""); }} />
+      </label>
+      <button onClick={scan} disabled={!file || busy || filled !== count} className="rounded bg-blue-700 text-white px-4 py-2 disabled:opacity-40">{busy ? "Sedang memproses..." : "Baca & Koreksi Semua LJK"}</button>
+      {message && <p className="text-sm text-blue-700">{message}</p>}
+      {error && <p className="text-sm text-rose-700">{error}</p>}
+    </section>
+    {students.length > 0 && <section className="rounded-xl border bg-white p-5 space-y-3">
+      <div className="flex justify-between"><h2 className="font-bold text-lg">4. Rekap Hasil ({students.length})</h2><button onClick={exportExcel} className="rounded bg-emerald-700 text-white px-3 py-2">Unduh Excel</button></div>
+      <p className="text-sm bg-amber-50 p-3 rounded">Pembacaan memakai AI visual. Guru perlu memeriksa hasil yang meragukan sebelum menetapkan nilai.</p>
+      <div className="overflow-x-auto"><table className="w-full text-sm border-collapse"><thead><tr>{["Hal.", "Nama", "Nomor Peserta", "Kelas", "Benar", "Salah", "Cek", "Nilai"].map((x) => <th key={x} className="border p-2">{x}</th>)}</tr></thead>
+        <tbody>{students.map((s) => { const v = score(s); return <tr key={s.page}>
+          {[s.page, s.name || "Tidak terbaca", s.id, s.className, v.correct, v.wrong, v.review, v.value].map((x, i) => <td key={i} className="border p-2">{x}</td>)}
+        </tr>; })}</tbody></table></div>
+    </section>}
+  </div>;
+};
