@@ -12,6 +12,7 @@ type Student = {
   answers: { answer: string | null; note?: string }[];
 };
 const LETTERS = ["A", "B", "C", "D", "E"];
+const escapeHtml = (value: string) => String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export const KoreksiLJKPage: React.FC = () => {
   const [count, setCount] = useState(40);
@@ -36,8 +37,8 @@ export const KoreksiLJKPage: React.FC = () => {
         '<div class="q"><b>' + (i + 1) + '.</b>' +
         options.map((o) => '<span>' + o + '</span>').join("") + '</div>'
       ).join("");
-      return '<section><header><b>' + (school || "NAMA SEKOLAH / MADRASAH") +
-        '</b><strong>' + exam + '</strong><small>' + subject +
+      return '<section><header><b>' + escapeHtml(school || "NAMA SEKOLAH / MADRASAH") +
+        '</b><strong>' + escapeHtml(exam) + '</strong><small>' + escapeHtml(subject) +
         '</small></header><div class="id"><div>Nama: _______________________</div><div>Nomor Peserta: ________________</div><div>Kelas: _______________________</div><div>Hari/Tanggal: _________________</div></div>' +
         '<p>Hitamkan satu bulatan jawaban dengan pensil 2B. Hapus bersih jika mengganti jawaban.</p><div class="grid">' +
         questions + '</div><footer>Jumlah soal: ' + count + ' • Lembar ' + (copy + 1) + '</footer></section>';
@@ -62,6 +63,7 @@ export const KoreksiLJKPage: React.FC = () => {
     const done: Student[] = [];
     let pdf: pdfjs.PDFDocumentProxy | null = null;
     try {
+      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Unggah file PDF hasil pemindaian LJK.");
       pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
       if (pdf.numPages < 1 || pdf.numPages > 50) throw new Error("PDF harus berisi 1 sampai 50 halaman.");
       for (let i = 1; i <= pdf.numPages; i++) {
@@ -80,7 +82,9 @@ export const KoreksiLJKPage: React.FC = () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ imageBase64, mimeType: "image/jpeg", questionCount: count, optionKeys: options }),
         });
-        const data = await response.json();
+        const rawResponse = await response.text();
+        let data: any;
+        try { data = JSON.parse(rawResponse); } catch { throw new Error("Server tidak mengirim hasil yang dapat dibaca untuk halaman " + i + "."); }
         if (!response.ok) throw new Error(data.error || "Gagal membaca halaman " + i + ".");
         const raw = Array.isArray(data.answers) ? data.answers : [];
         done.push({
