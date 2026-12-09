@@ -37,14 +37,14 @@ export const KoreksiLJKPage: React.FC = () => {
         '<div class="q"><b>' + (i + 1) + '.</b>' +
         options.map((o) => '<span>' + o + '</span>').join("") + '</div>'
       ).join("");
-      return '<section><header><b>' + escapeHtml(school || "NAMA SEKOLAH / MADRASAH") +
+      return '<section><header><strong class="sheet-title">LEMBAR JAWABAN SISWA</strong><b>' + escapeHtml(school || "NAMA SEKOLAH / MADRASAH") +
         '</b><strong>' + escapeHtml(exam) + '</strong><small>' + escapeHtml(subject) +
         '</small></header><div class="id"><div>Nama: _______________________</div><div>Nomor Peserta: ________________</div><div>Kelas: _______________________</div><div>Hari/Tanggal: _________________</div></div>' +
         '<p>Hitamkan satu bulatan jawaban dengan pensil 2B. Hapus bersih jika mengganti jawaban.</p><div class="grid">' +
         questions + '</div><footer>Jumlah soal: ' + count + ' • Lembar ' + (copy + 1) + '</footer></section>';
     }).join("");
     const html = '<!doctype html><html><head><meta charset="utf-8"><style>' +
-      '@page{size:A4;margin:9mm}*{box-sizing:border-box}body{font:10px Arial;margin:0}section{height:279mm;display:flex;flex-direction:column;page-break-after:always}section:last-child{page-break-after:auto}header{text-align:center;border-bottom:3px double;padding:4mm;margin-bottom:4mm}header b,header strong{display:block}header b{font-size:16px}header strong{font-size:13px;margin:2mm}.id{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:2mm 0 4mm}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5mm;align-content:start;flex:1}.q{height:7.5mm;border:1px solid #aaa;display:flex;align-items:center;justify-content:space-around}.q b{margin-right:auto}.q span{border:1px solid;border-radius:50%;width:5.5mm;height:5.5mm;display:inline-flex;align-items:center;justify-content:center;font-size:7px}footer{text-align:center;border-top:1px solid #aaa;padding-top:2mm}' +
+      '@page{size:A4;margin:9mm}*{box-sizing:border-box}body{font:10px Arial;margin:0}section{height:279mm;display:flex;flex-direction:column;page-break-after:always}section:last-child{page-break-after:auto}header{text-align:left;border-bottom:3px double;padding:4mm 0;margin-bottom:4mm}header b,header strong{display:block}header b{font-size:16px}header strong{font-size:13px;margin:2mm 0}.sheet-title{font-size:15px!important;font-weight:700;letter-spacing:.4px;margin:0 0 3mm!important}.id{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:2mm 0 4mm;text-align:left}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5mm;align-content:start;flex:1}.q{height:7.5mm;border:1px solid #aaa;display:flex;align-items:center;justify-content:flex-start;gap:2mm;padding:0 1.5mm}.q b{min-width:7mm}.q span{border:1px solid;border-radius:50%;width:5.5mm;height:5.5mm;display:inline-flex;align-items:center;justify-content:center;font-size:7px}footer{text-align:left;border-top:1px solid #aaa;padding-top:2mm}' +
       '</style></head><body>' + sheets + '</body></html>';
     const win = window.open("", "_blank");
     if (!win) { setError("Izinkan pop-up browser untuk mencetak LJK."); return; }
