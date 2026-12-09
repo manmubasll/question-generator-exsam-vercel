@@ -31,7 +31,7 @@ export const KoreksiLJKPage: React.FC = () => {
   const filled = keys.slice(0, count).filter(Boolean).length;
 
   const printLJK = () => {
-    if (filled !== count) { setError("Lengkapi seluruh kunci jawaban."); return; }
+    setError("");
     const sheets = Array.from({ length: copies }, (_, copy) => {
       const questions = Array.from({ length: count }, (_, i) =>
         '<div class="q"><b>' + (i + 1) + '.</b>' +
@@ -152,7 +152,7 @@ export const KoreksiLJKPage: React.FC = () => {
         <label>Pilihan<select value={optionCount} onChange={(e) => {
           const n = Number(e.target.value); setOptionCount(n);
           setKeys((old) => old.map((v) => LETTERS.slice(0, n).includes(v) ? v : "")); setStudents([]);
-        }} className="mt-1 w-full border rounded p-2"><option value="4">A–D</option><option value="5">A–E</option></select></label>
+        }} className="mt-1 w-full border rounded p-2"><option value="3">A–C</option><option value="4">A–D</option><option value="5">A–E</option></select></label>
         <label>Jumlah lembar cetak<input type="number" min="1" max="200" value={copies} onChange={(e) => setCopies(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} className="mt-1 w-full border rounded p-2" /></label>
         <label>Nama sekolah<input value={school} onChange={(e) => setSchool(e.target.value)} className="mt-1 w-full border rounded p-2" /></label>
         <label>Mata pelajaran<input value={subject} onChange={(e) => setSubject(e.target.value)} className="mt-1 w-full border rounded p-2" /></label>
@@ -168,7 +168,8 @@ export const KoreksiLJKPage: React.FC = () => {
           </select>
         </label>)}
       </div>
-      <button onClick={printLJK} disabled={filled !== count} className="rounded bg-emerald-700 text-white px-4 py-2 disabled:opacity-40">Cetak / Simpan LJK PDF</button>
+      <button onClick={printLJK} className="rounded bg-emerald-700 text-white px-4 py-2">Buat / Simpan LJK PDF</button>
+      <p className="text-sm text-gray-600">LJK kosong dapat dibuat tanpa mengisi kunci jawaban. Setelah jendela cetak terbuka, pilih tujuan printer “Save as PDF / Simpan sebagai PDF”, lalu simpan untuk dibagikan kepada siswa.</p>
     </section>
     <section className="rounded-xl border bg-white p-5 space-y-3">
       <h2 className="font-bold text-lg">3. Unggah PDF LJK Siswa</h2>
