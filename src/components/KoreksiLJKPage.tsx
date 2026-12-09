@@ -40,11 +40,11 @@ export const KoreksiLJKPage: React.FC = () => {
       return '<section><header><strong class="sheet-title">LEMBAR JAWABAN SISWA</strong><b>' + escapeHtml(school || "NAMA SEKOLAH / MADRASAH") +
         '</b><strong>' + escapeHtml(exam) + '</strong><small>' + escapeHtml(subject) +
         '</small></header><div class="id"><div>Nama: _______________________</div><div>Nomor Peserta: ________________</div><div>Kelas: _______________________</div><div>Hari/Tanggal: _________________</div></div>' +
-        '<p>Hitamkan satu bulatan jawaban dengan pensil 2B. Hapus bersih jika mengganti jawaban.</p><div class="grid">' +
+        '<div class="instructions"><b>PETUNJUK PENGISIAN LJK</b><ol><li>Isi nama, nomor peserta, dan kelas dengan lengkap dan jelas.</li><li>Gunakan pensil 2B. Hitamkan bulatan pilihan sampai penuh, tebal, dan tidak melewati batas.</li><li>Pilih hanya satu jawaban untuk setiap nomor soal.</li><li>Jika mengganti jawaban, hapus bekas arsiran sampai bersih sebelum menghitamkan pilihan baru.</li><li>Jangan melipat, merobek, mencoret, atau mengotori lembar jawaban.</li><li>Pastikan semua jawaban sudah sesuai sebelum LJK dikumpulkan.</li></ol></div><div class="grid">' +
         questions + '</div><footer>Jumlah soal: ' + count + ' • Lembar ' + (copy + 1) + '</footer></section>';
     }).join("");
     const html = '<!doctype html><html><head><meta charset="utf-8"><style>' +
-      '@page{size:A4;margin:9mm}*{box-sizing:border-box}body{font:10px Arial;margin:0}section{height:279mm;display:flex;flex-direction:column;page-break-after:always}section:last-child{page-break-after:auto}header{text-align:center;border-bottom:3px double;padding:4mm;margin-bottom:4mm}header b,header strong{display:block}header b{font-size:16px}header strong{font-size:13px;margin:2mm}.sheet-title{font-size:15px!important;font-weight:700;letter-spacing:.4px;margin:0 0 3mm!important}.id{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:2mm 0 4mm}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5mm;align-content:start;flex:1}.q{height:7.5mm;border:1px solid #aaa;display:flex;align-items:center;justify-content:flex-start;gap:2mm;padding:0 1.5mm}.q b{min-width:7mm}.q span{border:1px solid;border-radius:50%;width:5.5mm;height:5.5mm;display:inline-flex;align-items:center;justify-content:center;font-size:7px}footer{text-align:center;border-top:1px solid #aaa;padding-top:2mm}' +
+      '@page{size:A4;margin:9mm}*{box-sizing:border-box}body{font:10px Arial;margin:0}section{height:279mm;display:flex;flex-direction:column;page-break-after:always}section:last-child{page-break-after:auto}header{text-align:center;border-bottom:3px double;padding:4mm;margin-bottom:4mm}header b,header strong{display:block}header b{font-size:16px}header strong{font-size:13px;margin:2mm}.sheet-title{font-size:15px!important;font-weight:700;letter-spacing:.4px;margin:0 0 3mm!important}.id{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:2mm 0 3mm}.instructions{border:1px solid #777;padding:2mm 3mm;margin:0 0 3mm;font-size:8px;line-height:1.3}.instructions b{display:block;margin-bottom:1mm;font-size:9px}.instructions ol{margin:0;padding-left:5mm}.instructions li{margin:.4mm 0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5mm;align-content:start;flex:1}.q{height:7.5mm;border:1px solid #aaa;display:flex;align-items:center;justify-content:flex-start;gap:2mm;padding:0 1.5mm}.q b{min-width:7mm}.q span{border:1px solid;border-radius:50%;width:5.5mm;height:5.5mm;display:inline-flex;align-items:center;justify-content:center;font-size:7px}footer{text-align:center;border-top:1px solid #aaa;padding-top:2mm}' +
       '</style></head><body>' + sheets + '</body></html>';
     const win = window.open("", "_blank");
     if (!win) { setError("Izinkan pop-up browser untuk mencetak LJK."); return; }
@@ -173,6 +173,17 @@ export const KoreksiLJKPage: React.FC = () => {
     </section>
     <section className="rounded-xl border bg-white p-5 space-y-3">
       <h2 className="font-bold text-lg">3. Unggah PDF LJK Siswa</h2>
+      <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm space-y-1">
+        <b>Petunjuk agar LJK terbaca saat dikoreksi otomatis:</b>
+        <ol className="list-decimal pl-5">
+          <li>Gunakan LJK PDF yang dibuat dari aplikasi ini; satu halaman untuk satu siswa.</li>
+          <li>Siswa mengisi identitas dengan jelas dan menghitamkan satu bulatan sampai penuh menggunakan pensil 2B.</li>
+          <li>Hapus arsiran yang salah sampai bersih. Jangan memberi tanda silang atau lingkaran tipis.</li>
+          <li>Pindai seluruh halaman dengan posisi tegak, tidak terpotong, tidak miring, dan hasilnya tajam serta terang.</li>
+          <li>Gabungkan halaman siswa dalam satu PDF. Hindari foto buram, bayangan, lipatan, atau coretan.</li>
+        </ol>
+        <p>Hasil pembacaan AI tetap perlu diperiksa guru, terutama jawaban yang ditandai “Perlu Dicek”.</p>
+      </div>
       <p className="text-sm">Satu halaman PDF untuk satu siswa. Maksimal 50 halaman.</p>
       <label className="flex flex-col items-center gap-2 border-2 border-dashed rounded-xl p-5 bg-blue-50 cursor-pointer">
         <b>{file?.name || "Pilih PDF hasil scan"}</b>
